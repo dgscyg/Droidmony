@@ -34,6 +34,21 @@ class UpgradeTest {
         val x = Record.read(c); assertEquals("1.1", x[Record.APP]); assertFalse(Upgrade.due(x, "new")); val e = Record.events(x).single(); assertEquals("1.0", e.from); assertEquals("1.1", e.to); assertEquals(7, e.at)
         assertTrue(Upgrade.run(box, null, "1.2", "old", 8, mine = old)); assertEquals("off", r.text("system/etc/init/a.cfg")); assertEquals("firmware b", r.text("system/etc/init/b.cfg")); assertNull(r.text("vendor/etc/more")); assertEquals(2, Record.events(Record.read(c)).size) }
 
+    @Test fun rotationPlugin() {
+        val sdk = "system/lib64/platformsdk"; val agent = "$sdk/libmotion_agent.z.so"; val driver = "$sdk/libmsh_rotation.z.so"
+        val manager = "$sdk/libscreen_session_manager.z.so"; val original = "before\u0000/$agent\u0000after"
+        val withRotation = archive("rotation", files = arrayOf("phone/$driver" to "motion"))
+        for (kind in listOf("phone", "pc")) {
+            val c = firmware(kind); c.put("root/$agent", "other sensors"); c.put("root/$manager", original)
+            Firmware.adjust(c, kind, old)
+            Firmware.overlay(c, kind, null, false, mine = withRotation)
+            assertEquals("other sensors", c.text("root/$agent"))
+            assertEquals(if (kind == "phone") original.replace(agent, driver) else original, c.text("root/$manager"))
+            Firmware.overlay(c, kind, null, false, mine = old)
+            assertEquals(original, c.text("root/$manager")); assertNull(c.text("root/$driver"))
+        }
+    }
+
     /** Broken off after any number of bytes of the archive, the next start gets it right. */
     @Test fun brokenOff() { val all = new().use { it.readBytes() }; for (pass in 1..4) for (n in listOf(600, 3000, 5000, 7000, 9000, 12000)) { val c = firmware("x$pass-$n"); Firmware.adjust(c, "phone", old); born(c, "old"); val box = Upgrade.Box(c, "phone", conf("x")); var k = 0
         val cut = { if (++k == pass) object : InputStream() { var at = 0; override fun read(): Int = if (at >= n) throw IOException("no space") else if (at >= all.size) -1 else all[at++].toInt() and 255 } else ByteArrayInputStream(all) }
@@ -74,10 +89,12 @@ class UpgradeTest {
 
     /** The numbers of the driver hosts are in a file of the firmware that one of ours covers. */
     @Test fun computer() { fun list(n: Int, more: String = "") = "{\"services\":[{\"name\":\"h\",\"path\":[\"/vendor/bin/hdf_devhost\",\"$n\"]}$more]}"
-        fun ours(x: String) = arrayOf("pc/chip_prod/etc/init/hdf_devhost.cfg" to "{}", "root/vendor/etc/init.msh.cfg" to list(0, ",{\"name\":\"$x\",\"path\":[\"/bin/$x\"]}"))
+        fun ours(x: String) = arrayOf("pc/chip_prod/etc/init/hdf_devhost.cfg" to "{}", "root/vendor/etc/init.msh.cfg" to list(0, ",{\"name\":\"vibrator_host\",\"path\":[\"/vendor/bin/hdf_devhost\",\"-i\",\"13\"]},{\"name\":\"$x\",\"path\":[\"/bin/$x\"]}"))
         val a = archive("pc1", files = ours("one")); val b = archive("pc2", files = ours("two"))
         for (kept in listOf(true, false)) { val c = firmware("pc-$kept"); c.put("root/chip_prod/etc/init/hdf_devhost.cfg", list(42, ",{\"name\":\"usb_host\",\"path\":[\"/u\"]}")); Firmware.adjust(c, "pc", a); born(c, "one"); if (!kept) { File(c, "original").deleteRecursively(); File(c, "laid").delete() }
-            Upgrade.run(Upgrade.Box(c, "pc", conf("pc")), null, "1.1", "two", 1, mine = b); val t = c.text("root/vendor/etc/init.msh.cfg")!!; assertTrue("42" in t && "/bin/two" in t && "/bin/one" !in t && t.split("usb_host").size == 2, t); assertEquals("{}", c.text("root/chip_prod/etc/init/hdf_devhost.cfg")) } }
+            Upgrade.run(Upgrade.Box(c, "pc", conf("pc")), null, "1.1", "two", 1, mine = b); val t = c.text("root/vendor/etc/init.msh.cfg")!!; assertTrue("42" in t && "/bin/two" in t && "/bin/one" !in t && "vibrator_host" !in t && t.split("usb_host").size == 2, t); assertEquals("{}", c.text("root/chip_prod/etc/init/hdf_devhost.cfg")) }
+        val kept = Firmware.hosts(list(42, ",{\"name\":\"vibrator_host\",\"path\":[\"/vendor/bin/hdf_devhost\",\"-i\",\"27\"]}"), list(0, ",{\"name\":\"vibrator_host\",\"path\":[\"/vendor/bin/hdf_devhost\",\"-i\",\"13\"]}"))
+        assertTrue("vibrator_host" in kept && "\"27\"" in kept && "\"13\"" !in kept, kept) }
 
     /** Real logs, if there are any: DROIDMONY_STARTS names files, "+" before those of starts that came through and "-" before those that did not. */
     @Test fun starts() { for (x in System.getenv("DROIDMONY_STARTS")?.split(':') ?: return) { val s = Startup(); val t = File(x.drop(1)).readText(); var was = 0f; for (c in t.chunked(9000)) { s.feed(c); s.load?.let { assertTrue(it.part >= was); was = it.part } }; s.feed(""); println("$x ${s.load} up=${s.up} ${s.fault?.kind} ${s.fault?.program} ${s.fault?.how}"); assertEquals(x[0] == '-', s.fault != null, x) } }

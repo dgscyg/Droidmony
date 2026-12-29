@@ -15,13 +15,13 @@
     <string name="requirements">動作要件</string>
     <string name="what_it_takes_to_run">HarmonyOSを動かすために必要な条件です。</string>
     <string name="chip">チップ</string>
-    <string name="needs_snapdragon">%1$s（必要: Snapdragon）</string>
+    <string name="needs_adreno_or_mali">%1$s（必要: AdrenoかMaliのGPU）</string>
     <string name="needs_12_or_newer">%1$s（必要: 12以上）</string>
     <string name="kernel">カーネル</string>
     <string name="needs_4_19_or_newer">%1$s（必要: 4.19以上）</string>
     <string name="free_space">空き容量</string>
     <string name="needs">%1$s（必要: %2$s以上）</string>
-    <string name="only_snapdragon_phones_are_supported">現状ではSnapdragon搭載スマホのみ対応しています。ほかのチップではHarmonyOSの画面を表示できません。</string>
+    <string name="only_adreno_and_mali_are_supported">HarmonyOSの画面を表示できるのは、Adreno（Snapdragon）と、Mali-G310・G610・G710以降のMali・ImmortalisのGPUだけです。</string>
     <string name="linux_4_19_or_newer">カーネル4.19以上が必要です。</string>
     <string name="creating_a_container_takes_make">コンテナの作成には%1$sの空きが必要です。先に空きを増やしてください。</string>
     <string name="lift_the_battery_limit">電池の制限を外す</string>
@@ -373,6 +373,15 @@
     <string name="all">すべて</string>
     <string name="none">ありません</string>
     <string name="packages_without_a_signature_work">未署名のHAPもインストールできます。インストール前にDroidmonyが自動で署名します。</string>
+    <string name="keep_original_signature">元の署名のままインストール</string>
+    <string name="keep_original_signature_note">署名済みのHAPがインストールできないとき、署名し直さずに理由を表示します。</string>
+    <string name="import_trusted_ca">信頼するルートCA証明書を追加</string>
+    <string name="import_trusted_ca_note">公開証明書（.cer / .pem）だけを追加できます。HarmonyOSを再起動すると有効になります。</string>
+    <string name="ca_imported_restart">CA証明書を追加しました（%1$s）。HarmonyOSを再起動すると有効になります。</string>
+    <string name="original_signature_kept_failed">元の署名のままではインストールできませんでした。署名はし直していません。</string>
+    <string name="original_signature_kept_profile_hint">元の署名のままではインストールできませんでした。証明書、Profile、UDIDのどれかが合っていません。コンテナのUDIDをProfileに追加するか、リリース用の署名を使ってください。</string>
+    <string name="original_signature_kept_delivery_devmode">UDIDの確認は通りましたが、署名のProfileを登録できませんでした（9568404）。開発者モードがオフです。「システム」の「開発者モード」をオンにして、HarmonyOSを再起動してからやり直してください。</string>
+    <string name="original_signature_kept_delivery_hint">UDIDの確認は通りましたが、署名のProfileを登録できませんでした（9568404）。</string>
 
     <!-- ==== Files ==== -->
 
@@ -464,6 +473,9 @@
     <string name="not_possible_here">使えない文字があるか、長すぎます</string>
     <string name="n_6_to_32_capitals_and">英大文字と数字で6〜32文字</string>
     <string name="make_a_new_serial_number">シリアル番号を作り直す</string>
+    <string name="new_imei">IMEIを作り直しますか？</string>
+    <string name="both_imei_are_replaced">HarmonyOSの2つのIMEIとMEIDを、ランダムな番号に置き換えます。アプリからは別の機種に見えることがあります。スマホ本体のIMEIは変わりません。</string>
+    <string name="make_new_imei">IMEIを作り直す</string>
     <string name="display">画面</string>
     <string name="size_of_the_desktop">デスクトップの広さ</string>
     <string name="large_text">文字を大きく</string>
@@ -554,12 +566,14 @@
     <string name="source_code">ソースコード</string>
     <string name="license_droidmony">Droidmonyは、GNU Affero General Public License v3.0のもとで公開しているオープンソースソフトウェアです。ライセンスの条件に従って、自由に使用、改変、再配布できます。動作についての保証はありません。</string>
     <string name="licenses_inside_the_app">アプリに含まれるもの</string>
-    <string name="license_mesa">HarmonyOSの画面をGPUで描画するドライバです。Turnip、zink、EGL、OpenGL ESを、Droidmony用に変更して使っています。</string>
+    <string name="license_mesa">HarmonyOSの画面をGPUで描画するドライバです。Turnip、PanVK、zink、EGL、OpenGL ESを、Droidmony用に変更して使っています。</string>
+    <string name="license_panvk_kbase">Mali GPUを積んだスマホのカーネルドライバで、MesaのPanVKを動かすためのパッチです。</string>
     <string name="license_openharmony_huks">HarmonyOSの鍵を保管する部品です。Droidmony用に変更して使っています。</string>
     <string name="license_openharmony_drivers_peripheral">PINとユーザー認証を処理する部品です。Droidmony用に変更して使っています。</string>
     <string name="license_openharmony_drivers_interface">HarmonyOSがドライバを呼び出す方法の定義です。音声ドライバのヘッダーも使っています。</string>
     <string name="license_openharmony_hdf_core">HarmonyOSのドライバの土台です。ドライバを呼び出すコードの生成ツールも使っています。</string>
     <string name="license_openharmony_c_utils_hilog">HarmonyOS用の部品をビルドするときに、ヘッダーを使っています。</string>
+    <string name="license_openharmony_multimodalinput">マウスやタッチパッドの動きの速さを決める設定です。Droidmony用に変更して使っています。</string>
     <string name="license_bounds_checking_function">HarmonyOS用の部品をビルドするときに、ヘッダーを使っています。</string>
     <string name="license_llvm_libc_compiler_rt">C++の標準ライブラリと、コンパイラが使う補助ライブラリです。</string>
     <string name="license_libstdc">Mesaのビルドに使っているC++の標準ライブラリです。</string>
@@ -632,4 +646,6 @@
     <string name="deleting_recovery">消去しています…</string>
     <string name="droidmony_recovery">Droidmony リカバリー</string>
 
+    <string name="pip_short">PiP</string>
+    <string name="picture_in_picture">ピクチャ・イン・ピクチャ</string>
 </resources>

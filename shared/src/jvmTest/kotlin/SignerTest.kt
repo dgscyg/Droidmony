@@ -26,4 +26,14 @@ class SignerTest {
             assertFalse(Signer.trusted(d, k)); assertTrue(Signer.trust(d, k)); assertTrue(Signer.trusted(d, k)); assertFalse(Signer.trust(d, k)); val s = (Json.parse(File(d, "trusted_apps_sources.json").readText()) as Map<*, *>)["trust-app-source"] as List<*>; assertEquals(2, s.size); assertEquals("one", (s[0] as Map<*, *>)["name"]); assertEquals("x", (Json.parse(File(d, "trusted_root_ca.json").readText()) as Map<*, *>)["C=A"])
             assertTrue(Signer.trust(d, Signer.keys(File(d, "other")))); assertEquals(2, ((Json.parse(File(d, "trusted_apps_sources.json").readText()) as Map<*, *>)["trust-app-source"] as List<*>).size)
         } finally { d.deleteRecursively() } }
+
+    @Test fun trustRootsAddsWithoutOverwriting() { val d = File(System.getProperty("java.io.tmpdir"), "roots-test-" + System.nanoTime()); d.mkdirs()
+        try { val k = Signer.keys(File(d, "keys")); val f = File(d, "trusted_root_ca.json"); f.writeText("{\"C=A\":\"keep\"}")
+            val pem = "-----BEGIN CERTIFICATE-----\n" + java.util.Base64.getMimeEncoder(64, "\n".toByteArray()).encodeToString(k.root) + "\n-----END CERTIFICATE-----\n"
+            assertTrue(Signer.trustRoots(d, listOf(pem.toByteArray())))
+            assertFalse(Signer.trustRoots(d, listOf(pem.toByteArray())))
+            val m = Json.parse(f.readText()) as Map<*, *>
+            assertEquals("keep", m["C=A"])
+            assertTrue(m.containsKey("C=ZZ, O=msh, OU=Droidmony, CN=Droidmony Sideload Root"))
+        } finally { d.deleteRecursively() } }
 }
